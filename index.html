@@ -292,7 +292,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const horaCorta = iso => new Date(iso).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
 const fecha = iso => new Date(iso).toLocaleDateString('es-AR', {day:'numeric', month:'long'});
 // Versión de la página (cambiarla al publicar) y de la app de Android (la app la agrega al "user agent")
-const VERSION_PAGINA = '25/12 18:51';
+const VERSION_PAGINA = '26/12 10:54';
 const versiones = () => { const m = /PreciosDiaApp\/([\d.]+)/.exec(navigator.userAgent); return `Página ${VERSION_PAGINA}` + (m ? ` · app ${m[1]}` : ' · navegador'); };
 const nombreTienda = (t = st.tienda) => !t ? 'Elegí tu tienda' : `Día ${t.nombre || t.localidad}`.trim() + (t.direccion ? ' · ' + t.direccion : '');
 const porQue = u => u === 'kg' ? 'el kilo' : u === 'metro' ? 'el metro' : 'el litro';
@@ -1056,7 +1056,7 @@ V.addEventListener('submit', e => {
 
 // Botón Atrás del celular (lo llama la app Android): primero cierra lo abierto. Devuelve true si lo resolvió acá.
 window.atrasApp = function(){
-  if (document.getElementById('veloAct').classList.contains('on')){ document.getElementById('veloAct').classList.remove('on'); return true; }
+  if (document.getElementById('veloAct').classList.contains('on')){ cerrarAviso(); return true; }
   if (document.getElementById('velo').classList.contains('on')){ cerrarDetalle(); return true; }
   if (st.tab === 'rubros' && st.rub.length){ st.rub = st.rub.slice(0, -1); st.rubQ = ''; guardar(); dibujar(); return true; }
   if (st.tab !== 'ofertas'){ ir('ofertas'); return true; }
@@ -1073,7 +1073,7 @@ window.atrasApp = function(){
 })();
 // Cartel propio de "hay una versión nueva" de la app: lo pide la app de Android (AppPD) cuando hay una más nueva publicada
 window.avisoActualizacion = function(){
-  if (avisoActualizacion.visto) return; avisoActualizacion.visto = true;
+  if (avisoActualizacion.visto || actCallado()) return; avisoActualizacion.visto = true;
   document.getElementById('hojaAct').innerHTML = `<div class="actLogo"><i>$</i></div>
     <h2>Hay una versión nueva</h2>
     <p class="explica">Precios Día tiene una actualización de la app. Se instala en unos segundos y no se pierde nada: ni tu cuenta ni tu lista.</p>
@@ -1084,20 +1084,30 @@ window.avisoActualizacion = function(){
 window.estadoActualizacion = t => { const e = document.getElementById('actEstado'); if (e) e.textContent = t; };
 document.getElementById('veloAct').addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (e.target.id === 'veloAct' || (b && b.dataset.act === 'despues')) return document.getElementById('veloAct').classList.remove('on');
+  if (e.target.id === 'veloAct' || (b && b.dataset.act === 'despues')) return cerrarAviso();
   if (b && b.dataset.act === 'si' && window.AppPD){ b.textContent = 'Actualizando…'; AppPD.actualizar(); }
 });
 // (No se le pregunta a la app al arrancar: esa pregunta trababa la página y quedaba en negro. La app avisa sola llamando a avisoActualizacion.)
 // Y además la página misma se fija si hay una app más nueva (él: "no sale solo el cartel, tengo que cerrar la app y volver a
 // abrirla"): la app sólo revisaba al abrirse de cero. Acá se revisa al cargar, al volver a la app y cada 15 minutos, sin
 // preguntarle nada a la app: la versión instalada sale del user agent (PreciosDiaApp/1.N ↔ versionCode N+1) y la
-// publicada de apk/version.txt. Con "Después" no vuelve a aparecer por 30 minutos.
+// publicada de apk/version.txt.
+// Cerrar el cartel ("Después", tocar afuera o Atrás) lo calla 30 minutos. Se anota en sessionStorage y no sólo en la página:
+// cuando llega una página nueva la app la cambia y vuelve a pedir el cartel, y así salía otra vez a los segundos. Al abrir la
+// app de cero, avisa de nuevo.
 function versionAppInstalada(){ const m = navigator.userAgent.match(/PreciosDiaApp\/1\.(\d+)/); return m ? +m[1] + 1 : 0; }
 let actRevisado = 0, actDespues = 0;
+try { actDespues = +sessionStorage.getItem('pd:actDespues') || 0; } catch(e){}
+function actCallado(){ return Date.now() - actDespues < 30 * 60000; }
+function cerrarAviso(){
+  document.getElementById('veloAct').classList.remove('on');
+  actDespues = Date.now();
+  try { sessionStorage.setItem('pd:actDespues', actDespues); } catch(e){}
+}
 async function revisarAppNueva(){
   const mia = versionAppInstalada();
   if (!mia || !window.AppPD || document.hidden) return;
-  if (Date.now() - actRevisado < 60000 || Date.now() - actDespues < 30 * 60000) return;
+  if (Date.now() - actRevisado < 60000 || actCallado()) return;
   if (document.getElementById('veloAct').classList.contains('on')) return;
   actRevisado = Date.now();
   try {
@@ -1105,7 +1115,6 @@ async function revisarAppNueva(){
     if (v > mia){ avisoActualizacion.visto = false; avisoActualizacion(); }
   } catch(e){ /* sin internet: se vuelve a probar en la próxima */ }
 }
-document.getElementById('veloAct').addEventListener('click', e => { if (e.target.id === 'veloAct' || e.target.closest('[data-act="despues"]')) actDespues = Date.now(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(revisarAppNueva, 800); });
 setTimeout(revisarAppNueva, 3000);
 setInterval(revisarAppNueva, 15 * 60000);
