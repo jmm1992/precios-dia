@@ -343,7 +343,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const horaCorta = iso => new Date(iso).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
 const fecha = iso => new Date(iso).toLocaleDateString('es-AR', {day:'numeric', month:'long'});
 // Versión de la página (cambiarla al publicar) y de la app de Android (la app la agrega al "user agent")
-const VERSION_PAGINA = '30/12 19:43';
+const VERSION_PAGINA = '30/12 20:20';
 const versiones = () => { const m = /PreciosDiaApp\/([\d.]+)/.exec(navigator.userAgent); return `Página ${VERSION_PAGINA}` + (m ? ` · app ${m[1]}` : ' · navegador'); };
 const nombreTienda = (t = st.tienda) => !t ? 'Elegí tu tienda' : `Día ${t.nombre || t.localidad}`.trim() + (t.direccion ? ' · ' + t.direccion : '');
 const porQue = u => u === 'kg' ? 'el kilo' : u === 'metro' ? 'el metro' : 'el litro';
@@ -757,9 +757,31 @@ function abrirDetalle(p){
 
 /* ---------- Compartir un producto como imagen (con foto, precio, promo, por kilo y tienda) ---------- */
 let detalleP = null, compFormato = st.compFormato || 'chat', compCanvas = null;   // 'chat' (horizontal, entra entera en WhatsApp) o 'alta'
-const COMP_OPC = [['promo', 'Promo llevando 2'], ['lista', 'Precio de lista tachado'], ['unid', 'Precio por unidad'], ['kilo', 'Precio por kilo'], ['tienda', 'Tienda y fecha']];
-function compTiene(p, k){ return k === 'promo' ? !!p.llevando2 : k === 'lista' ? p.lista > p.precio : k === 'kilo' ? !!p.porUnidad : k === 'unid' ? !!unidadesDelNombre(p.nombre) : true; }
-function compOpc(){ st.compOpc = st.compOpc || {promo:true, lista:true, kilo:true, tienda:true}; if (st.compOpc.unid === undefined) st.compOpc.unid = true; return st.compOpc; }
+const COMP_OPC = [['promo', 'Promo llevando 2'], ['banco', 'Promo bancaria'], ['lista', 'Precio de lista tachado'], ['unid', 'Precio por unidad'], ['kilo', 'Precio por kilo'], ['tienda', 'Tienda y fecha']];
+function compTiene(p, k){ return k === 'banco' ? !!compPromo() : k === 'promo' ? !!p.llevando2 : k === 'lista' ? p.lista > p.precio : k === 'kilo' ? !!p.porUnidad : k === 'unid' ? !!unidadesDelNombre(p.nombre) : true; }
+function compOpc(){ st.compOpc = st.compOpc || {promo:true, lista:true, kilo:true, tienda:true}; if (st.compOpc.unid === undefined) st.compOpc.unid = true; if (st.compOpc.banco === undefined) st.compOpc.banco = true; return st.compOpc; }
+// La promo bancaria de la imagen: la última elegida; si no, MODO; si no, la primera. Salen las tildadas (sin ninguna, todas).
+function compPromos(){ const e = pbElegidas(); return e.length ? e : pbVigentes(); }
+function compPromo(){ const L = compPromos(); return L.find(b => b.clave === st.compBanco) || L.find(b => b.clave === 'modo:todos') || L[0] || null; }
+// Lo que queda con esa promo. No usa el monto que se haya escrito en el panel (es de una compra propia, no de quien recibe la imagen).
+function compBancoCuenta(p){ const b = compPromo(), con = !!p.llevando2 && !!compOpc().promo; return {b, con, ...pbCalc(b, con ? p : {precio:p.precio}, 0)}; }
+// El apartado "Con esta promo bancaria". Devuelve su alto; con dibujar=false sólo lo mide.
+function compBancoBloque(ctx, p, x, y, w, K, F, dibujar){
+  const {b, con, precio} = compBancoCuenta(p), n = p.promoCant || 2, m = 10 * K, a = w - 2 * m;
+  const letra = (peso, t) => { ctx.font = `${peso} ${t * K}px ${F}`; };
+  letra(700, 13); const quien = compRenglones(ctx, `${b.nombre} ${pbPct(b.pct)} · ${pbDias(b.dias)}`, a, 2);
+  letra(400, 11); const cond = [pbMinimo(b), pbTope(b)].flatMap(t => compRenglones(ctx, t, a, 2));
+  const h = (9 + 13 + quien.length * 17 + 31 + cond.length * 14 + 9) * K;
+  if (!dibujar) return h;
+  ctx.fillStyle = '#e8f0ff'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * K); ctx.fill();
+  let t = y + 19 * K; ctx.fillStyle = '#4a5f8c'; letra(600, 11); ctx.fillText('Con esta promo bancaria', x + m, t);
+  ctx.fillStyle = '#1d4ed8'; letra(700, 13); quien.forEach(l => { t += 17 * K; ctx.fillText(l, x + m, t); });
+  t += 28 * K; letra(800, 24); const pt = plataR(precio); ctx.fillText(pt, x + m, t); const pw = ctx.measureText(pt).width;
+  if (con){ letra(600, 12); ctx.fillText(`c/u llevando ${n}`, x + m + pw + 7 * K, t); }
+  t += 3 * K; ctx.fillStyle = '#4a5f8c'; letra(400, 11); cond.forEach(l => { t += 14 * K; ctx.fillText(l, x + m, t); });
+  return h;
+}
+const compSelector = () => { const L = compPromos(), e = compPromo(); return L.length > 1 && compOpc().banco ? `<label class="ordenSel">Promo bancaria <select data-compbanco>${L.map(b => `<option value="${esc(b.clave)}" ${b === e || b.clave === e.clave ? 'selected' : ''}>${esc(b.nombre)} ${pbPct(b.pct)} · ${pbDias(b.dias, true)}</option>`).join('')}</select></label>` : ''; };
 function abrirCompartir(){
   const panel = document.getElementById('compPanel'), p = detalleP;
   if (!panel || !p) return;
@@ -767,6 +789,7 @@ function abrirCompartir(){
   const o = compOpc();
   panel.innerHTML = `<h3 class="subt">Compartir como imagen</h3>
     <div class="compOpc">${COMP_OPC.filter(([k]) => compTiene(p, k)).map(([k, t]) => [k, k === 'kilo' ? 'Precio por ' + nomUnidad(p.unidad) : t]).map(([k, t]) => `<label><input type="checkbox" data-compopc="${k}" ${o[k] ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+    <div id="compBanco" style="margin:0 0 10px">${compSelector()}</div>
     <div class="compFormato"><button data-compformato="alta" class="${compFormato === 'alta' ? 'on' : ''}">Para estado / historia</button><button data-compformato="chat" class="${compFormato === 'chat' ? 'on' : ''}">Para chat</button></div>
     <div class="compVista"><span class="nota">Armando la imagen…</span></div>
     <div class="botones"><button class="wa" data-compenviar="wa">WhatsApp</button><button class="pri" data-compenviar="otra">Compartir…</button></div>`;
@@ -782,7 +805,8 @@ function compFoto(url){
 }
 // Parte un texto en renglones que entren en el ancho
 function compRenglones(ctx, txt, ancho, max){
-  const pal = String(txt).split(/\s+/), r = []; let l = '';
+  const pal = String(txt).replace(/\$\s+/g, '$\u00a0').split(/[ \n\t]+/), r = [];   // el $ nunca se separa de su número
+  let l = '';
   for (const w of pal){ const t = l ? l + ' ' + w : w; if (ctx.measureText(t).width <= ancho || !l) l = t; else { r.push(l); l = w; } }
   if (l) r.push(l);
   if (r.length > max){ r.length = max; r[max - 1] = r[max - 1].replace(/\s*\S*$/, '') + '…'; }
@@ -810,6 +834,7 @@ async function compArmarChat(p){
   if (promoR.length) th += 10 * K + promoR.length * 17 * K + 12 * K;
   if (unid) th += 20 * K;
   if (kilo) th += 18 * K;
+  if (usa('banco')) th += 10 * K + compBancoBloque(ctx, p, X, 0, AN, K, F, false);
   const top = 44 * K, cuerpo = Math.max(156 * K, th + 28 * K), pie = usa('tienda') ? 40 * K : 0;
   c.width = W; c.height = Math.round(top + cuerpo + pie);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, c.height);
@@ -849,6 +874,7 @@ async function compArmarChat(p){
   }
   if (unid){ y += 19 * K; ctx.fillStyle = '#171b26'; ctx.font = `600 ${13 * K}px ${F}`; ctx.fillText(compRenglones(ctx, unid, AN, 1)[0], X, y); }
   if (kilo){ y += 18 * K; ctx.fillStyle = '#6b7385'; ctx.font = `${12 * K}px ${F}`; ctx.fillText(kilo, X, y); }
+  if (usa('banco')) compBancoBloque(ctx, p, X, y + 10 * K, AN, K, F, true);
   // pie: la tienda
   if (pie){
     const py = top + cuerpo;
@@ -876,6 +902,7 @@ async function compArmar(p){
   if (promoR.length) h += 10 * K + promoR.length * 19 * K + 14 * K;
   if (usa('unid')) h += 24 * K;
   if (usa('kilo')) h += 24 * K;
+  if (usa('banco')) h += 12 * K + compBancoBloque(ctx, p, 16 * K, 0, W - 32 * K, K, F, false);
   h += 16 * K;
   if (usa('tienda')) h += 52 * K;
   c.width = W; c.height = Math.round(h);
@@ -923,6 +950,7 @@ async function compArmar(p){
   }
   if (usa('unid')){ const nu = unidadesDelNombre(p.nombre), pr = usa('promo') ? p.llevando2 : p.precio; y += 20 * K; ctx.fillStyle = '#171b26'; ctx.font = `600 ${14 * K}px ${F}`; ctx.fillText(`${plataR(pr / nu)} cada unidad (${nu} en el paquete)${usa('promo') ? ' con la promo' : ''}`, 16 * K, y); y += 4 * K; }
   if (usa('kilo')){ y += 20 * K; ctx.fillStyle = '#6b7385'; ctx.font = `${13 * K}px ${F}`; ctx.fillText(`${plataU(p.porUnidad2 && usa('promo') ? p.porUnidad2 : p.porUnidad, p.unidad)} ${porQue(p.unidad)}${p.dobleHoja ? ' · doble hoja' : ''}${p.porUnidad2 && usa('promo') ? ' con la promo' : ''}`, 16 * K, y); y += 4 * K; }
+  if (usa('banco')){ y += 12 * K; y += compBancoBloque(ctx, p, 16 * K, y, W - 32 * K, K, F, true); }
   y += 16 * K;
   // pie: la tienda
   if (usa('tienda')){
@@ -944,8 +972,9 @@ async function compDibujar(){
   vista.innerHTML = `<img src="${url}" alt="Imagen para compartir">`;
 }
 function compTexto(p){
-  const n = p.promoCant || 2;
-  return `${p.nombre}: ${plata(p.precio)}${p.llevando2 && compOpc().promo ? ` (llevando ${n}: ${plata(p.llevando2)} c/u)` : ''} en ${nombreTienda()}`;
+  const n = p.promoCant || 2, q = compOpc().banco && compPromo() ? compBancoCuenta(p) : null;
+  const banco = q ? `. Con ${q.b.nombre} ${pbPct(q.b.pct)} (${pbDias(q.b.dias)}): ${plataR(q.precio)}${q.con ? ` c/u llevando ${n}` : ''}` : '';
+  return `${p.nombre}: ${plata(p.precio)}${p.llevando2 && compOpc().promo ? ` (llevando ${n}: ${plata(p.llevando2)} c/u)` : ''} en ${nombreTienda()}${banco}`;
 }
 async function compEnviar(destino){
   const p = detalleP, c = compCanvas;
@@ -1006,9 +1035,9 @@ function pbVigentes(){
 const pbElegidas = () => pbVigentes().filter(p => st.promos.sel[p.clave]);
 // Cuánto queda cada unidad. El reintegro es sobre TODA la compra y tiene tope: si la compra lo pasa, el descuento se reparte
 // y rinde menos. Sin monto escrito se calcula con la compra más chica que ya entra en la promo.
-function pbCalc(b, p){
+function pbCalc(b, p, compra = st.promos.total){
   const base = p.llevando2 ?? p.precio, cant = p.llevando2 ? (p.promoCant || 2) : 1;
-  const total = Math.max(base * cant, st.promos.total || b.minimo || 0);
+  const total = Math.max(base * cant, compra || b.minimo || 0);
   if (total < (b.minimo || 0)) return {falta:true, base, cant, total};
   const tope = Math.min(b.tope || Infinity, b.topeCompra || Infinity), entero = total * b.pct / 100, dev = Math.min(entero, tope);
   return {base, cant, total, pct:dev / total * 100, precio:base * (1 - dev / total), topado:entero > tope + .5};
@@ -1249,7 +1278,8 @@ document.getElementById('velo').addEventListener('click', e => {
 });
 document.getElementById('velo').addEventListener('change', e => {
   const k = e.target.dataset && e.target.dataset.compopc;
-  if (k){ compOpc()[k] = e.target.checked; guardar(); compDibujar(); }
+  if (k){ compOpc()[k] = e.target.checked; guardar(); if (k === 'banco') document.getElementById('compBanco').innerHTML = compSelector(); compDibujar(); }
+  if (e.target.matches('[data-compbanco]')){ st.compBanco = e.target.value; guardar(); compDibujar(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarDetalle(); });
 
