@@ -343,7 +343,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const horaCorta = iso => new Date(iso).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
 const fecha = iso => new Date(iso).toLocaleDateString('es-AR', {day:'numeric', month:'long'});
 // Versión de la página (cambiarla al publicar) y de la app de Android (la app la agrega al "user agent")
-const VERSION_PAGINA = '30/12 20:20';
+const VERSION_PAGINA = '30/12 20:26';
 const versiones = () => { const m = /PreciosDiaApp\/([\d.]+)/.exec(navigator.userAgent); return `Página ${VERSION_PAGINA}` + (m ? ` · app ${m[1]}` : ' · navegador'); };
 const nombreTienda = (t = st.tienda) => !t ? 'Elegí tu tienda' : `Día ${t.nombre || t.localidad}`.trim() + (t.direccion ? ' · ' + t.direccion : '');
 const porQue = u => u === 'kg' ? 'el kilo' : u === 'metro' ? 'el metro' : 'el litro';
@@ -375,6 +375,7 @@ function unidadesDelNombre(nombre){
 
 /* ---------- Conexión (con memoria de 10 minutos) ---------- */
 const memo = new Map();
+const API_CLAVE = 'https://uhtsqhooszsvcpcamltc.supabase.co/functions/v1/dia-clave';
 async function api(cuerpo, forzar, donde = API){
   const k = JSON.stringify(cuerpo);
   const m = memo.get(k);
@@ -470,7 +471,9 @@ async function cargar(render0, cuerpo, forzar){
 }
 
 async function vOfertas(forzar){
+  const yo = pedido;
   let R = []; try { R = await rubros(); } catch(e){}
+  if (yo !== pedido) return;   // mientras tanto se tocó otra pestaña
   V.innerHTML = `
     <h1 style="margin-bottom:10px">Ofertas de hoy</h1>
     ${filaChips([{cat:'', nombre:'Todo', id:0}, ...R].map(r => `<button data-ofcat="${r.cat}" class="${st.ofCat === r.cat ? 'on' : ''}">${ICONOS[r.id] || '🛒'} ${esc(r.nombre)}</button>`).join(''))}
@@ -526,8 +529,9 @@ function renderOrdenado(j){
 }
 
 async function vRubros(forzar){
-  let R;
-  try { R = await rubros(); } catch(e){ V.innerHTML = `<div class="error">No se pudieron traer los rubros: ${esc(e.message)}</div>`; return; }
+  const yo = pedido; let R;
+  try { R = await rubros(); } catch(e){ if (yo === pedido) V.innerHTML = `<div class="error">No se pudieron traer los rubros: ${esc(e.message)}</div>`; return; }
+  if (yo !== pedido) return;
   if (!st.rub.length){
     V.innerHTML = `<h1>Rubros</h1><p class="bajada">Elegí un rubro para ver sus mejores ofertas y lo más barato por kilo o litro en tu tienda.</p>
       <div class="tiles">${R.map(r => `<button class="tile" data-rub="${r.id}"><span class="e">${ICONOS[r.id] || '🛒'}</span><b>${esc(r.nombre)}</b><small>${r.hijos.length} ${r.hijos.length === 1 ? 'sección' : 'secciones'}</small></button>`).join('')}</div>`;
@@ -644,6 +648,25 @@ async function entrarCuenta(accion){
     dibujar(true);
   } catch(e){ msg.innerHTML = `<span class="error" style="display:block;margin:0">${esc(e.message)}</span>`; bs.forEach(b => b.disabled = false); }
 }
+// Contraseña nueva desde un equipo donde ya se entró (no pide la anterior: sirve justo para cuando se olvidó)
+function abrirClave(){
+  detalleP = null;
+  document.getElementById('hoja').innerHTML = `<button class="cierra" data-cerrar aria-label="Cerrar">✕</button><h2>Cambiar la contraseña</h2>
+    <form id="fClave" class="cuenta" style="border:0;padding:0;max-width:none"><p class="explica">Tu usuario es <b>${esc(CTA.usuario)}</b>. Con la contraseña nueva entrás en la computadora o en otro celular; acá seguís adentro.</p>
+      <input name="username" autocomplete="username" value="${esc(CTA.usuario)}" hidden>
+      <label for="nClave">Contraseña nueva</label><div class="conOjo"><input id="nClave" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="200" required><button type="button" class="ojo" data-verclave aria-label="Mostrar la contraseña" title="Mostrar la contraseña">${OJO}</button></div>
+      <p class="nota" id="nMsg">Al menos 6 caracteres.</p><div class="botones"><button class="pri">Guardar</button></div></form>`;
+  document.getElementById('velo').classList.add('on'); document.getElementById('nClave').focus();
+}
+async function guardarClave(){
+  const msg = document.getElementById('nMsg'), b = document.querySelector('#fClave .pri'), clave = document.getElementById('nClave').value;
+  if (clave.length < 6){ msg.textContent = 'Tiene que tener al menos 6 caracteres.'; return; }
+  b.disabled = true; msg.textContent = 'Guardando…';
+  try {
+    await api({pase:CTA.pase, clave}, true, API_CLAVE); memo.clear();   // que la contraseña no quede en la memoria de pedidos
+    cerrarDetalle(); document.getElementById('hoja').innerHTML = ''; aviso('Contraseña cambiada. Tu usuario es ' + CTA.usuario);
+  } catch(e){ msg.innerHTML = `<span class="error" style="display:block;margin:0">${esc(e.message)}</span>`; b.disabled = false; }
+}
 function salirCuenta(){
   olvidarLista(); CTA = null; st.seguidos = {}; guardar();
   try { localStorage.removeItem(LSU); } catch(e){}
@@ -651,7 +674,7 @@ function salirCuenta(){
 async function vLista(forzar){
   if (!CTA) return vCuenta();
   V.innerHTML = `<h1>Mi lista</h1><p class="bajada">Los productos que seguís en ${esc(nombreTienda())}. Sus precios se guardan solos todos los días a las 9, aunque no abras la app.</p>
-    <div class="quien"><span>Entraste como <b>${esc(CTA.usuario)}</b></span><button data-accion="salir">Salir</button></div><div data-resultado>${esqueleto(4)}</div>`;
+    <div class="quien"><span>Entraste como <b>${esc(CTA.usuario)}</b></span><span class="fila"><button data-accion="cambiarClave">Cambiar clave</button><button data-accion="salir">Salir</button></span></div><div data-resultado>${esqueleto(4)}</div>`;
   cargar(j => {
     HIST = j.historia || {};
     st.seguidos = Object.fromEntries((j.seguidos || []).map(s => [s.item_id, {nombre:s.nombre, imagen:s.imagen, fecha:s.agregado, precio:(HIST[s.item_id] || [])[0]?.precio}]));
@@ -1172,6 +1195,8 @@ document.getElementById('promoBar').addEventListener('click', e => { if (e.targe
   const velo = document.getElementById('velo');
   velo.addEventListener('click', e => {
     if (e.target.closest('[data-pbabrir]')) return pbAbrir(detalleP);
+    const o = e.target.closest('[data-verclave]');
+    if (o){ const i = document.getElementById('nClave'), ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; o.innerHTML = ver ? OJO_NO : OJO; o.classList.toggle('on', ver); o.title = ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña'; o.setAttribute('aria-label', o.title); return; }
     if (e.target.closest('[data-pblisto]')){ const p = pbVolver; pbVolver = null; return p ? abrirDetalle(p) : cerrarDetalle(); }
     const q = e.target.closest('[data-pbquitar]');
     if (q){ e.preventDefault(); const k = q.dataset.pbquitar; st.promos.propias = st.promos.propias.filter(p => p.clave !== k); delete st.promos.sel[k]; pbGuardar(); pbRedibujar(); }
@@ -1187,7 +1212,7 @@ document.getElementById('promoBar').addEventListener('click', e => { if (e.targe
     const n = Math.min(pbNum(e.target.value), 99999999); e.target.value = n ? n.toLocaleString('es-AR') : '';
     if (e.target.id === 'pbTotal'){ st.promos.total = n; pbGuardar(); }
   });
-  velo.addEventListener('submit', e => { if (e.target.id === 'pbForm'){ e.preventDefault(); pbAgregar(); } });
+  velo.addEventListener('submit', e => { if (e.target.id === 'pbForm'){ e.preventDefault(); pbAgregar(); } if (e.target.id === 'fClave'){ e.preventDefault(); guardarClave(); } });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ pbTraer(); pbPintar(); pbSincronizar(); } });
 
@@ -1196,6 +1221,7 @@ const VISTAS = {ofertas:vOfertas, rubros:vRubros, buscar:vBuscar, lista:vLista, 
 function dibujar(forzar){
   document.getElementById('tiendaTxt').textContent = nombreTienda();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', !!st.tienda && b.dataset.t === st.tab));
+  pedido++;   // lo que venga de la pantalla anterior ya no se dibuja
   enPantalla = new Map(); pbPintar();
   Promise.resolve(VISTAS[st.tienda ? st.tab : 'tienda'](forzar)).then(() => {
     // que el rubro elegido se vea aunque la fila de botones sea más ancha que la pantalla
@@ -1302,6 +1328,7 @@ V.addEventListener('click', e => {
     else if (k === 'verClave'){ const i = document.getElementById('cClave'), ver = i.type === 'password';
       i.type = ver ? 'text' : 'password'; a.innerHTML = ver ? OJO_NO : OJO; a.classList.toggle('on', ver);
       a.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña'); a.title = a.getAttribute('aria-label'); i.focus(); }
+    else if (k === 'cambiarClave') abrirClave();
     else if (k === 'salir'){ salirCuenta(); aviso('Saliste de tu cuenta'); dibujar(); }
     return; }
   const oc = t.closest('[data-ofcat]'); if (oc){ st.ofCat = oc.dataset.ofcat; guardar(); dibujar(); return; }
