@@ -28,7 +28,7 @@ header{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter
 .top{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px 4px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;letter-spacing:-.3px;white-space:nowrap}
 .logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#ff5a5f,#e30613);color:#fff;display:grid;place-items:center;font-style:normal;font-size:15px;box-shadow:0 2px 6px rgba(227,6,19,.3)}
-.tiendaBtn{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13.5px;max-width:62vw}
+.tiendaBtn{margin-left:auto;min-width:0;display:flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13.5px;max-width:62vw}
 .tiendaBtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tiendaBtn:hover{border-color:var(--mut)}
 /* Las cuatro pestañas reparten el ancho en partes iguales, centradas y quietas (en el celular no se deslizan) */
@@ -185,6 +185,55 @@ h1{font-size:21px;margin:4px 0 2px;letter-spacing:-.3px}
 .tienda button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-weight:700}
 .tienda.on{border-color:var(--dia)}.tienda.on button{background:var(--dia);color:#fff;border-color:var(--dia)}
 
+/* Promos bancarias: la barra de arriba, el renglón en cada producto y el panel para tildarlas */
+#promoBar{max-width:1100px;margin:0 auto;padding:12px 14px 0}
+#promoBar:empty{display:none}
+.pbBar{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13.5px}
+.pbBar:hover{border-color:var(--mut)}
+.pbBar .txt{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center}
+.pbBar .fin{color:var(--azul);font-weight:700;white-space:nowrap}
+@media (max-width:520px){.pbBar .txt:has(.pbChip) + .fin .pal{display:none}}
+.pbChip{background:var(--soft);border-radius:999px;padding:2px 9px;font-size:12.5px;white-space:nowrap}
+.pbChip.hoy{background:var(--azul);color:var(--card);font-weight:700}
+.bancos{border-top:1px dashed var(--line);margin-top:6px;padding-top:5px;font-size:12.5px;line-height:1.3}
+.bancos:empty{display:none}
+.bancos .tit{color:var(--mut);font-size:11.5px}
+.bk{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:2px 0}
+.bk span{min-width:0}
+.bk b{color:var(--azul)}
+.bk .p{font-size:14.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bk small{display:block;white-space:nowrap;color:var(--mut);font-size:11.5px}
+.lnom .bancos b{display:inline}
+.lnom .bancos{border-top:0;margin-top:3px;padding-top:0;max-width:330px}
+.pbLista{display:grid;gap:8px;margin:12px 0}
+.pbItem{display:grid;grid-template-columns:auto 1fr auto;gap:4px 11px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:11px 12px;cursor:pointer}
+.pbItem.on{border-color:var(--azul);background:color-mix(in srgb,var(--azul) 7%,var(--card))}
+.pbItem input{width:21px;height:21px;margin:1px 0 0;accent-color:var(--azul)}
+.pbItem .pct{font-size:19px;font-weight:800;color:var(--azul);white-space:nowrap}
+.pbItem small{display:block;color:var(--mut);font-size:12.5px;line-height:1.4}
+.pbItem small.ink{color:var(--ink)}
+small.cap::first-letter{text-transform:uppercase}
+.pbItem .quitar{border:0;background:none;color:var(--rojo);padding:4px 0 0;font-size:12.5px;text-decoration:underline}
+.pbHoy{background:var(--azul);color:var(--card);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;margin-left:5px}
+.pbCampo label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.pbCampo input,.pbCampo select{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pbOtra{border:1px dashed var(--line);border-radius:14px;padding:0 12px;margin-top:12px}
+.pbOtra summary{cursor:pointer;font-weight:700;padding:11px 0;list-style:none}
+.pbOtra summary::-webkit-details-marker{display:none}
+.pbOtra form{padding-bottom:12px}
+.pbDos{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.pbDias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.pbDias label{margin:0;position:relative;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 0;color:var(--ink);cursor:pointer}
+.pbDias input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pbDias label:has(input:checked){background:var(--azul);color:var(--card);border-color:var(--azul);font-weight:700}
+.pbDias label:has(input:focus-visible){outline:2px solid var(--azul);outline-offset:2px}
+.pbDet{border:1px solid var(--line);border-radius:14px;padding:4px 12px 10px;margin:12px 0}
+.pbDet .cab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;padding:8px 0 2px}
+.pbDet .cab button{border:0;background:none;color:var(--azul);text-decoration:underline;font-size:13px;padding:0}
+.pbDet .bk{padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.pbDet .bk .p{font-size:18px}
+.pbDet .bk small{white-space:normal;font-size:12.5px}
+
 /* Hoja de detalle */
 .velo{position:fixed;inset:0;background:rgba(10,12,18,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .velo.on{opacity:1;pointer-events:auto}
@@ -260,6 +309,7 @@ h1{font-size:21px;margin:4px 0 2px;letter-spacing:-.3px}
     <button data-t="lista">⭐ Mi lista</button>
   </nav>
 </header>
+<div id="promoBar"></div>
 <main id="vista"></main>
 <div class="velo" id="velo"><div class="hoja" id="hoja"></div></div>
 <div class="velo" id="veloAct"><div class="hoja" id="hojaAct"></div></div>
@@ -268,6 +318,7 @@ h1{font-size:21px;margin:4px 0 2px;letter-spacing:-.3px}
 <script>
 'use strict';
 const API = 'https://uhtsqhooszsvcpcamltc.supabase.co/functions/v1/dia-precios';
+const API_PROMOS = 'https://uhtsqhooszsvcpcamltc.supabase.co/functions/v1/dia-promos';   // promos bancarias y lo que tildó cada cuenta
 const ICONOS = {1:'🥫',53:'🍼',71:'🐾',80:'☕',121:'🧀',164:'🥤',200:'🧊',216:'🧴',256:'🏠',282:'🧽',334:'👕',441:'🔌',338:'⛺',10098:'📺',10113:'🎁',10216:'🥩',10237:'🥦'};
 const REBAJA_GRANDE = 60;   // % de descuento desde el que se avisa "rebaja enorme"
 
@@ -292,7 +343,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const horaCorta = iso => new Date(iso).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
 const fecha = iso => new Date(iso).toLocaleDateString('es-AR', {day:'numeric', month:'long'});
 // Versión de la página (cambiarla al publicar) y de la app de Android (la app la agrega al "user agent")
-const VERSION_PAGINA = '26/12 10:54';
+const VERSION_PAGINA = '30/12 19:43';
 const versiones = () => { const m = /PreciosDiaApp\/([\d.]+)/.exec(navigator.userAgent); return `Página ${VERSION_PAGINA}` + (m ? ` · app ${m[1]}` : ' · navegador'); };
 const nombreTienda = (t = st.tienda) => !t ? 'Elegí tu tienda' : `Día ${t.nombre || t.localidad}`.trim() + (t.direccion ? ' · ' + t.direccion : '');
 const porQue = u => u === 'kg' ? 'el kilo' : u === 'metro' ? 'el metro' : 'el litro';
@@ -324,13 +375,13 @@ function unidadesDelNombre(nombre){
 
 /* ---------- Conexión (con memoria de 10 minutos) ---------- */
 const memo = new Map();
-async function api(cuerpo, forzar){
+async function api(cuerpo, forzar, donde = API){
   const k = JSON.stringify(cuerpo);
   const m = memo.get(k);
   if (!forzar && m && Date.now() - m.t < 10 * 60e3) return m.d;
   const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 50000);
   try {
-    const r = await fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, body:k, signal:ctrl.signal});
+    const r = await fetch(donde, {method:'POST', headers:{'Content-Type':'application/json'}, body:k, signal:ctrl.signal});
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error){ const er = new Error(j.error || 'el servidor contestó ' + r.status); er.sesion = !!j.sesion; throw er; }
     memo.set(k, {t:Date.now(), d:j});
@@ -369,6 +420,7 @@ function tarjeta(p){
       <div class="precio">${plata(p.precio)}${p.lista > p.precio ? `<s>${plata(p.lista)}</s>` : ''}</div>
       ${p.porUnidad ? `<div class="unit">${plataU(p.porUnidad, p.unidad)} ${porQue(p.unidad)}${p.unidad === 'metro' ? ` <small>(${p.metros.toLocaleString('es-AR')} m)</small>` : ''}</div>` : ''}
       ${p.llevando2 ? `<div class="promo2">Llevando ${p.promoCant || 2}: ${plata(p.llevando2)} c/u</div>` : ''}
+      ${pbHueco(p)}
       ${p.disponible ? '' : '<div class="flag rojo">Sin stock en tu tienda</div>'}
       ${marcas(p)}
     </div></div>`;
@@ -586,6 +638,7 @@ async function entrarCuenta(accion){
     CTA = {pase:j.pase, usuario:j.usuario}; try { localStorage.setItem(LSU, JSON.stringify(CTA)); } catch(e){}
     st.seguidos = {}; guardar();
     aviso(accion === 'entrar' ? 'Hola, ' + j.usuario : 'Cuenta creada' + (j.migrados ? ': tus ' + j.migrados + ' productos pasaron a tu lista' : ''));
+    pbSincronizar(true);
     const p = pendienteSeguir; pendienteSeguir = null;
     if (p){ enPantalla.set(p.id, p); await seguir(p.id); }
     dibujar(true);
@@ -639,7 +692,7 @@ async function vLista(forzar){
         <img src="${esc(p.imagen)}" alt="" loading="lazy">
         <div class="lnom"><b>${esc(p.nombre)}</b>
           <div class="ltags">${p.disponible ? '' : '<span class="flag rojo">Sin stock en tu tienda</span>'}${p.llevando2 ? `<span class="flag verde">${esc(p.promoNombre || 'Promo')} · ${plata(p.llevando2)} c/u llevando ${p.promoCant || 2}</span>` : ''}${p.descuento >= 1 ? `<span class="flag rojo">−${pct(p.descuento)}</span>` : ''}</div>
-          <div class="ldesde">${ini ? (Math.abs(desde) < .05 ? `= Igual que el ${fLargaD(ini.fecha)}` : `${flechaTxt(desde)} desde el ${fLargaD(ini.fecha)} (${plata(ini.precio)})`) : ''}</div></div>
+          <div class="ldesde">${ini ? (Math.abs(desde) < .05 ? `= Igual que el ${fLargaD(ini.fecha)}` : `${flechaTxt(desde)} desde el ${fLargaD(ini.fecha)} (${plata(ini.precio)})`) : ''}</div>${pbHueco(p)}</div>
         <div class="ltraza">${traza(p.h)}</div>
         <div class="lprecio"><b>${plata(p.precio)}</b>${sem != null ? `<small>semana: ${flechaTxt(sem)}</small>` : ''}</div>
         <button class="star on" data-seguir="${p.id}" title="Dejar de seguir">★</button>
@@ -691,6 +744,7 @@ function abrirDetalle(p){
     <div class="img"><img src="${esc(p.imagen)}" alt=""></div>
     <h2>${esc(p.nombre)}</h2>
     ${r.map(([a, b]) => `<div class="renglon"><span>${a}</span><span>${b}</span></div>`).join('')}
+    ${pbDetalle(p)}
     ${notas.map(n => `<p class="explica">${n}</p>`).join('')}
     ${seg ? (h.length >= 2 ? `<h3 class="subt">Cómo vino su precio</h3>${graficoHist(h)}${tablaSemanas(h) || `<p class="explica">La tabla semana a semana aparece cuando haya dos semanas guardadas.</p>`}`
       : `<p class="explica">📅 Su precio se guarda solo todos los días a las 9. Desde mañana se empieza a ver la traza de cómo sube o baja.</p>`) : ''}
@@ -919,12 +973,201 @@ function linkDia(url){
 }
 function cerrarDetalle(){ document.getElementById('velo').classList.remove('on'); }
 
+/* ---------- Promos bancarias (30/12/2026) ----------
+   Se tildan las que interesan y en cada producto sale cuánto queda pagando con esa promo. La lista la trae la función
+   (?do=promos: MODO, Cuenta DNI, Personal Pay) con día, mínimo, tope y vigencia; las que no publica nadie se cargan a mano.
+   Lo tildado queda en st.promos y, con cuenta, también en la cuenta (igual en la computadora y en el celular). */
+const LSP = 'preciosDia:promos';
+let PROMOS = leer(LSP, {promos:[]}), pbError = '', pbVolver = null;
+st.promos = Object.assign({sel:{}, propias:[], total:0, t:0}, st.promos);
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const hoyLocal = (mas = 0) => { const d = new Date(); d.setDate(d.getDate() + mas); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const pbFecha = f => new Date(f + 'T12:00').toLocaleDateString('es-AR', {day:'numeric', month:'long'});
+// [5,6] → "viernes y sábado" (o "vie y sáb"); tres o más seguidos → "lunes a viernes"
+function pbDias(dias, corto){
+  const o = [1, 2, 3, 4, 5, 6, 0].filter(d => dias.includes(d)), n = o.map(d => corto ? DIAS[d].slice(0, 3) : DIAS[d]);
+  if (o.length === 7) return 'todos los días';
+  const pos = o.map(d => (d + 6) % 7);
+  if (o.length > 2 && pos[pos.length - 1] - pos[0] === o.length - 1) return `${n[0]} a ${n[n.length - 1]}`;
+  return n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : (corto ? DIAS[o[0]] : n[0]) || '';
+}
+// Las que todavía se pueden usar algún día, primero la que llega antes
+function pbVigentes(){
+  const out = [];
+  for (const p of [...(PROMOS.promos || []), ...st.promos.propias]){
+    for (let i = 0; i < 60; i++){
+      const f = hoyLocal(i);
+      if (p.hasta && f > p.hasta) break;
+      if ((!p.desde || f >= p.desde) && p.dias.includes(new Date(f + 'T12:00').getDay())){ out.push({...p, proximo:f, hoy:i === 0}); break; }
+    }
+  }
+  return out.sort((a, b) => a.proximo < b.proximo ? -1 : a.proximo > b.proximo ? 1 : b.pct - a.pct);
+}
+const pbElegidas = () => pbVigentes().filter(p => st.promos.sel[p.clave]);
+// Cuánto queda cada unidad. El reintegro es sobre TODA la compra y tiene tope: si la compra lo pasa, el descuento se reparte
+// y rinde menos. Sin monto escrito se calcula con la compra más chica que ya entra en la promo.
+function pbCalc(b, p){
+  const base = p.llevando2 ?? p.precio, cant = p.llevando2 ? (p.promoCant || 2) : 1;
+  const total = Math.max(base * cant, st.promos.total || b.minimo || 0);
+  if (total < (b.minimo || 0)) return {falta:true, base, cant, total};
+  const tope = Math.min(b.tope || Infinity, b.topeCompra || Infinity), entero = total * b.pct / 100, dev = Math.min(entero, tope);
+  return {base, cant, total, pct:dev / total * 100, precio:base * (1 - dev / total), topado:entero > tope + .5};
+}
+const POR = {day:'por día', week:'por semana', month:'por mes', transaction:'por compra', promo:'en toda la promo'};
+const pbPct = v => (Math.round(v * 10) / 10).toLocaleString('es-AR') + '%';
+function pbTope(b){
+  if (b.topeSinDato) return 'Tope: mirarlo en su página';
+  if (!b.tope) return 'Sin tope';
+  return `Tope ${plata(b.tope)} ${POR[b.topePor] || ''}${b.porBanco ? ' y por banco' : ''}${b.topeCompra ? ` (${plata(b.topeCompra)} por compra)` : ''}`;
+}
+const pbMinimo = b => b.minimo ? `Compra mínima ${plata(b.minimo)}` : 'Sin mínimo';
+
+// El renglón de cada tarjeta (y de Mi lista)
+function pbRenglones(p){
+  const L = pbElegidas().map(b => ({b, c:pbCalc(b, p)})); if (!L.length) return '';
+  L.sort((x, y) => (x.c.precio ?? 1e12) - (y.c.precio ?? 1e12));
+  return (p.llevando2 ? `<div class="tit">Con tu banco, llevando ${p.promoCant || 2} (c/u)</div>` : '') + L.slice(0, 3).map(({b, c}) =>
+    `<div class="bk"><span><b>${esc(b.nombre)}</b> ${b.hoy ? 'hoy' : pbDias(b.dias, true)}${c.falta || b.minimo && !st.promos.total ? `<small>${c.falta ? 'pide' : 'desde'} ${plata(b.minimo)}</small>` : ''}</span>${c.falta ? '<small>no llega</small>' : `<b class="p">${plataR(c.precio)}</b>`}</div>`).join('')
+    + (L.length > 3 ? `<div class="tit">y ${L.length - 3} más al tocarlo</div>` : '');
+}
+const pbHueco = p => `<div class="bancos" data-bancos="${p.id}">${pbRenglones(p)}</div>`;
+function pbDetalle(p){
+  const L = pbElegidas().map(b => ({b, c:pbCalc(b, p)})).sort((x, y) => (x.c.precio ?? 1e12) - (y.c.precio ?? 1e12));
+  if (!L.length) return `<div class="pbDet"><div class="cab"><span>💳 Con promos bancarias</span><button data-pbabrir>Elegir las mías</button></div></div>`;
+  return `<div class="pbDet"><div class="cab"><span>💳 Con tus promos${p.llevando2 ? `, llevando ${p.promoCant || 2} (c/u)` : ''}</span><button data-pbabrir>Cambiar</button></div>${L.map(({b, c}) => {
+    const t = c.falta ? `Tu compra de ${plata(c.total)} no llega al mínimo de ${plata(b.minimo)}`
+      : `Te devuelven ${plataR(c.base - c.precio)}${c.cant > 1 ? ' por unidad' : ''}` + (c.topado ? `. Con una compra de ${plataR(c.total)} se llega al tope y rinde ${pbPct(c.pct)}` : '');
+    return `<div class="bk"><span><b>${esc(b.nombre)} ${pbPct(b.pct)}</b>${b.hoy ? '<span class="pbHoy">Hoy</span>' : ''}<small class="cap">${pbDias(b.dias)}${b.hoy ? '' : ` · desde el ${pbFecha(b.proximo)}`}</small><small>${t}</small><small>${pbMinimo(b)} · ${pbTope(b)}</small></span>${c.falta ? '' : `<b class="p">${plataR(c.precio)}</b>`}</div>`; }).join('')}
+    <p class="explica" style="margin-bottom:0">En la caja se paga el precio de Día; el banco devuelve la diferencia después.</p></div>`;
+}
+function pbPintar(){
+  const bar = document.getElementById('promoBar');
+  if (!st.tienda || st.tab === 'tienda') bar.innerHTML = '';
+  else {
+    const el = pbElegidas(), hay = Object.keys(st.promos.sel).length;
+    bar.innerHTML = `<button class="pbBar" data-pbabrir><span>💳</span><span class="txt">${el.length
+      ? el.map(b => `<span class="pbChip ${b.hoy ? 'hoy' : ''}">${b.hoy ? 'Hoy: ' : ''}${esc(b.nombre)} ${pbPct(b.pct)}${b.hoy ? '' : ' ' + pbDias(b.dias, true)}</span>`).join('')
+      : hay ? 'Tus promos no tienen fechas publicadas por ahora' : 'Promos bancarias: tildá las tuyas y mirá cuánto queda cada producto'}</span><span class="fin"><span class="pal">${hay ? 'Cambiar' : 'Elegir'}</span> ›</span></button>`;
+  }
+  document.querySelectorAll('[data-bancos]').forEach(d => { const p = enPantalla.get(d.dataset.bancos); if (p) d.innerHTML = pbRenglones(p); });
+}
+function pbItem(b, propia){
+  const on = !!st.promos.sel[b.clave];
+  return `<label class="pbItem ${on ? 'on' : ''}"><input type="checkbox" data-pbsel="${esc(b.clave)}" ${on ? 'checked' : ''}>
+    <span><b>${esc(b.nombre)}</b>${b.hoy ? '<span class="pbHoy">Hoy</span>' : ''}
+      <small class="ink cap">${pbDias(b.dias)}${b.hoy ? '' : ` · la próxima, el ${pbFecha(b.proximo)}`}</small>
+      <small class="ink">${pbMinimo(b)} · ${pbTope(b)}</small>
+      ${b.tope && b.tope / b.pct * 100 < 2e6 ? `<small>Rinde completa hasta ${plataR(Math.min(b.tope, b.topeCompra || Infinity) / b.pct * 100)} de compra</small>` : ''}
+      ${b.como ? `<small>${esc(b.como)}${b.tienda && b.online ? ', en la tienda y online' : b.tienda ? ', en la tienda' : ''}</small>` : ''}
+      ${(b.bancos || []).length ? `<small>Bancos: ${esc(b.bancos.join(', '))}</small>` : ''}
+      ${b.hasta ? `<small>Vale hasta el ${pbFecha(b.hasta)}</small>` : ''}
+      ${propia ? `<button type="button" class="quitar" data-pbquitar="${esc(b.clave)}">Quitar</button>` : ''}</span>
+    <span class="pct">${pbPct(b.pct)}</span></label>`;
+}
+function pbPanel(){
+  const V1 = pbVigentes(), propias = new Set(st.promos.propias.map(p => p.clave)), vistas = new Set(V1.map(p => p.clave));
+  // lo tildado que hoy nadie publica: queda anotado y vuelve solo cuando se renueva. Las propias vencidas se pueden quitar.
+  const dormidas = Object.entries(st.promos.sel).filter(([k]) => !vistas.has(k) && !propias.has(k));
+  const vencidas = st.promos.propias.filter(p => !vistas.has(p.clave));
+  document.getElementById('hoja').innerHTML = `<button class="cierra" data-cerrar aria-label="Cerrar">✕</button>
+    <h2>Promos bancarias en Día</h2>
+    <p class="explica">Tildá las que usás. En cada producto aparece cuánto queda pagando con esa promo.</p>
+    ${pbError && !(PROMOS.promos || []).length ? `<div class="error">No se pudieron traer las promos: ${esc(pbError)}.</div>` : ''}
+    <div class="pbLista">${V1.map(b => pbItem(b, propias.has(b.clave))).join('') || (pbError ? '' : '<div class="vacio">Buscando las promos…</div>')}
+      ${dormidas.map(([k, n]) => `<label class="pbItem"><input type="checkbox" data-pbsel="${esc(k)}" checked><span><b>${esc(n)}</b><small>Sin fechas publicadas por ahora. Cuando se renueve, aparece sola.</small></span><span></span></label>`).join('')}
+      ${vencidas.map(p => `<div class="pbItem"><span></span><span><b>${esc(p.nombre)}</b><small>Venció el ${pbFecha(p.hasta)}</small><button type="button" class="quitar" data-pbquitar="${esc(p.clave)}">Quitar</button></span><span></span></div>`).join('')}</div>
+    <div class="pbCampo"><label for="pbTotal">¿De cuánto va a ser tu compra? (opcional)</label><input id="pbTotal" inputmode="numeric" placeholder="Ej.: 80.000" value="${st.promos.total ? st.promos.total.toLocaleString('es-AR') : ''}">
+      <p class="nota" style="margin-top:6px">Con el monto se tienen en cuenta el mínimo y el tope. Vacío, se calcula con la compra más chica que entra en la promo.</p></div>
+    <details class="pbOtra"><summary>＋ Agregar otra promo</summary><form id="pbForm" class="pbCampo">
+      <label for="pbN">Banco o billetera</label><input id="pbN" required maxlength="40" placeholder="Ej.: Mercado Pago" autocomplete="off">
+      <div class="pbDos"><div><label for="pbP">Descuento (%)</label><input id="pbP" required inputmode="decimal" placeholder="10"></div>
+        <div><label for="pbH">Vale hasta (opcional)</label><input id="pbH" type="date"></div></div>
+      <label>Días</label><div class="pbDias">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label title="${DIAS[d]}"><input type="checkbox" name="d" value="${d}" aria-label="${DIAS[d]}">${'DLMMJVS'[d]}</label>`).join('')}</div>
+      <div class="pbDos"><div><label for="pbM">Compra mínima ($)</label><input id="pbM" inputmode="numeric" placeholder="Sin mínimo"></div>
+        <div><label for="pbT">Tope de reintegro ($)</label><input id="pbT" inputmode="numeric" placeholder="Sin tope"></div></div>
+      <label for="pbR">El tope es</label><select id="pbR"><option value="transaction">por compra</option><option value="week">por semana</option><option value="month">por mes</option></select>
+      <p class="nota" id="pbMsg"></p><div class="botones" style="margin-top:0"><button class="pri">Agregar</button></div></form></details>
+    <p class="nota">Datos de MODO, Cuenta DNI y Personal Pay${PROMOS.hora ? `, del ${fecha(PROMOS.hora)} a las ${horaCorta(PROMOS.hora)}` : ''}${(PROMOS.faltan || []).length ? ` · Ahora no contestó: ${esc(PROMOS.faltan.join(', '))}` : ''}</p>
+    <div class="botones"><button class="pri" data-pblisto>Listo</button></div>`;
+  document.getElementById('velo').classList.add('on');
+}
+function pbAbrir(p){ pbVolver = p || null; detalleP = null; pbPanel(); document.getElementById('hoja').scrollTop = 0; if (!(PROMOS.promos || []).length) pbTraer(true); }
+const pbPanelAbierto = () => !!document.getElementById('pbTotal') && document.getElementById('velo').classList.contains('on');
+function pbRedibujar(){ const h = document.getElementById('hoja'), y = h.scrollTop; pbPanel(); h.scrollTop = y; }
+
+let pbPedido = 0;
+async function pbTraer(forzar){
+  if (!forzar && Date.now() - pbPedido < 30 * 60e3) return;
+  pbPedido = Date.now();
+  try {
+    const j = await api({do:'promos'}, true, API_PROMOS);
+    // si una fuente no contestó, sigue lo último que se vio de ella (mientras no venza)
+    const viejas = (PROMOS.promos || []).filter(p => (j.faltan || []).includes(p.fuente));
+    PROMOS = {...j, promos:[...j.promos, ...viejas]}; pbError = '';
+    try { localStorage.setItem(LSP, JSON.stringify(PROMOS)); } catch(e){}
+  } catch(e){ pbError = e.message; pbPedido = 0; }
+  pbPintar();
+  if (pbPanelAbierto() && !/^(INPUT|SELECT)$/.test((document.activeElement || {}).tagName)) pbRedibujar();
+}
+let pbReloj = 0;
+function pbGuardar(){
+  st.promos.t = Date.now(); guardar(); pbPintar();
+  clearTimeout(pbReloj); if (CTA) pbReloj = setTimeout(pbSubir, 700);
+}
+const pbSubir = () => CTA ? api({do:'ajustes', pase:CTA.pase, ajustes:st.promos}, true, API_PROMOS).catch(() => {}) : null;   // si falla, se manda la próxima vez que se abra
+// Lo de la cuenta y lo de este equipo: vale lo último que se tocó. Al entrar a una cuenta, vale lo de la cuenta.
+async function pbSincronizar(entrando){
+  if (!CTA) return;
+  try {
+    const a = (await api({do:'ajustes', pase:CTA.pase}, true, API_PROMOS)).ajustes;
+    if (a && a.sel && (entrando || a.t > st.promos.t)){ st.promos = Object.assign({sel:{}, propias:[], total:0, t:0}, a); guardar(); pbPintar(); if (pbPanelAbierto()) pbRedibujar(); }
+    else if (st.promos.t && (!a || st.promos.t > a.t)) pbSubir();
+  } catch(e){}
+}
+const pbNum = v => +String(v).replace(/[^\d]/g, '') || 0;
+function pbAgregar(){
+  const g = i => document.getElementById(i), msg = t => { g('pbMsg').textContent = t; };
+  const nombre = g('pbN').value.trim(), pct = parseFloat(g('pbP').value.replace(',', '.')), dias = [...document.querySelectorAll('#pbForm [name=d]:checked')].map(i => +i.value);
+  if (!nombre) return msg('Falta el banco o la billetera');
+  if (!(pct > 0 && pct < 100)) return msg('El descuento va de 1 a 99');
+  if (!dias.length) return msg('Tocá al menos un día');
+  if (g('pbH').value && g('pbH').value < hoyLocal()) return msg('Esa fecha ya pasó');
+  if (st.promos.propias.length >= 20) return msg('Ya hay 20 promos cargadas: quitá alguna');
+  const tope = pbNum(g('pbT').value), clave = 'mia:' + Date.now();
+  st.promos.propias.push({clave, nombre, pct, dias, minimo:pbNum(g('pbM').value), tope:tope || null, topePor:tope ? g('pbR').value : null, hasta:g('pbH').value || ''});
+  st.promos.sel[clave] = nombre;
+  pbGuardar(); pbRedibujar(); aviso(nombre + ' agregada');
+}
+document.getElementById('promoBar').addEventListener('click', e => { if (e.target.closest('[data-pbabrir]')) pbAbrir(); });
+{
+  const velo = document.getElementById('velo');
+  velo.addEventListener('click', e => {
+    if (e.target.closest('[data-pbabrir]')) return pbAbrir(detalleP);
+    if (e.target.closest('[data-pblisto]')){ const p = pbVolver; pbVolver = null; return p ? abrirDetalle(p) : cerrarDetalle(); }
+    const q = e.target.closest('[data-pbquitar]');
+    if (q){ e.preventDefault(); const k = q.dataset.pbquitar; st.promos.propias = st.promos.propias.filter(p => p.clave !== k); delete st.promos.sel[k]; pbGuardar(); pbRedibujar(); }
+  });
+  velo.addEventListener('change', e => {
+    const k = e.target.dataset && e.target.dataset.pbsel; if (!k) return;
+    const b = pbVigentes().find(p => p.clave === k);
+    if (e.target.checked) st.promos.sel[k] = b ? b.nombre : k; else delete st.promos.sel[k];
+    e.target.closest('.pbItem').classList.toggle('on', e.target.checked); pbGuardar();
+  });
+  velo.addEventListener('input', e => {
+    if (!['pbTotal', 'pbM', 'pbT'].includes(e.target.id)) return;
+    const n = Math.min(pbNum(e.target.value), 99999999); e.target.value = n ? n.toLocaleString('es-AR') : '';
+    if (e.target.id === 'pbTotal'){ st.promos.total = n; pbGuardar(); }
+  });
+  velo.addEventListener('submit', e => { if (e.target.id === 'pbForm'){ e.preventDefault(); pbAgregar(); } });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ pbTraer(); pbPintar(); pbSincronizar(); } });
+
 /* ---------- Navegación y eventos ---------- */
 const VISTAS = {ofertas:vOfertas, rubros:vRubros, buscar:vBuscar, lista:vLista, tienda:vTienda};
 function dibujar(forzar){
   document.getElementById('tiendaTxt').textContent = nombreTienda();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', !!st.tienda && b.dataset.t === st.tab));
-  enPantalla = new Map();
+  enPantalla = new Map(); pbPintar();
   Promise.resolve(VISTAS[st.tienda ? st.tab : 'tienda'](forzar)).then(() => {
     // que el rubro elegido se vea aunque la fila de botones sea más ancha que la pantalla
     document.querySelectorAll('.chips').forEach(c => { const on = c.querySelector('.on'); if (on){ c.style.scrollBehavior = 'auto'; c.scrollLeft = on.offsetLeft - c.clientWidth / 2 + on.offsetWidth / 2; c.style.scrollBehavior = ''; } });
@@ -1133,6 +1376,7 @@ window.addEventListener('pagehide', () => {
   try { sessionStorage.setItem('pd:escrito', a && a.tagName === 'INPUT' && a.id && a.type !== 'password' && a.value ? JSON.stringify({id:a.id, v:a.value}) : ''); } catch(e){}
 });
 dibujar();
+pbTraer(); pbSincronizar();
 try {
   const e = JSON.parse(sessionStorage.getItem('pd:escrito') || 'null'); sessionStorage.removeItem('pd:escrito');
   if (e){ const i = document.getElementById(e.id); if (i){ i.value = e.v; i.focus(); i.setSelectionRange(e.v.length, e.v.length); } }
