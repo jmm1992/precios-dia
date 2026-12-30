@@ -343,7 +343,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const horaCorta = iso => new Date(iso).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
 const fecha = iso => new Date(iso).toLocaleDateString('es-AR', {day:'numeric', month:'long'});
 // Versión de la página (cambiarla al publicar) y de la app de Android (la app la agrega al "user agent")
-const VERSION_PAGINA = '30/12 20:26';
+const VERSION_PAGINA = '30/12 20:39';
 const versiones = () => { const m = /PreciosDiaApp\/([\d.]+)/.exec(navigator.userAgent); return `Página ${VERSION_PAGINA}` + (m ? ` · app ${m[1]}` : ' · navegador'); };
 const nombreTienda = (t = st.tienda) => !t ? 'Elegí tu tienda' : `Día ${t.nombre || t.localidad}`.trim() + (t.direccion ? ' · ' + t.direccion : '');
 const porQue = u => u === 'kg' ? 'el kilo' : u === 'metro' ? 'el metro' : 'el litro';
@@ -815,7 +815,9 @@ function abrirCompartir(){
     <div id="compBanco" style="margin:0 0 10px">${compSelector()}</div>
     <div class="compFormato"><button data-compformato="alta" class="${compFormato === 'alta' ? 'on' : ''}">Para estado / historia</button><button data-compformato="chat" class="${compFormato === 'chat' ? 'on' : ''}">Para chat</button></div>
     <div class="compVista"><span class="nota">Armando la imagen…</span></div>
-    <div class="botones"><button class="wa" data-compenviar="wa">WhatsApp</button><button class="pri" data-compenviar="otra">Compartir…</button></div>`;
+    <div class="botones">${compEnPC() ? `<button class="wa" data-compenviar="copiar">📋 Copiar imagen</button><button data-compenviar="bajar">Descargar</button>`
+      : `<button class="wa" data-compenviar="wa">WhatsApp</button><button class="pri" data-compenviar="otra">Compartir…</button>`}</div>
+    ${compEnPC() ? '<p class="nota" id="compAyuda">Copiala y pegala en el chat de WhatsApp con Ctrl + V.</p>' : ''}`;
   panel.hidden = false;
   compDibujar();
   setTimeout(() => panel.scrollIntoView({behavior:'smooth', block:'nearest'}), 50);
@@ -999,20 +1001,31 @@ function compTexto(p){
   const banco = q ? `. Con ${q.b.nombre} ${pbPct(q.b.pct)} (${pbDias(q.b.dias)}): ${plataR(q.precio)}${q.con ? ` c/u llevando ${n}` : ''}` : '';
   return `${p.nombre}: ${plata(p.precio)}${p.llevando2 && compOpc().promo ? ` (llevando ${n}: ${plata(p.llevando2)} c/u)` : ''} en ${nombreTienda()}${banco}`;
 }
+// En la computadora la imagen se copia (para pegarla en WhatsApp Web o donde sea) o se baja; en el celular se comparte.
+const compEnPC = () => !window.AppPD && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+async function compCopiar(){
+  const c = compCanvas, png = new Promise((si, no) => c.toBlob(b => b ? si(b) : no(new Error('sin imagen')), 'image/png'));   // el portapapeles sólo acepta PNG
+  await navigator.clipboard.write([new ClipboardItem({'image/png': png})]);
+}
 async function compEnviar(destino){
   const p = detalleP, c = compCanvas;
   if (!p || !c) return aviso('Esperá que se arme la imagen');
+  let cartel = 'Imagen descargada';
+  if (destino === 'copiar'){
+    try { await compCopiar(); aviso('Imagen copiada: pegala en el chat con Ctrl + V'); return; }
+    catch(e){ cartel = 'Este navegador no deja copiarla: se descargó'; destino = 'bajar'; }
+  }
   const texto = compTexto(p), b64 = c.toDataURL('image/jpeg', 0.92);
   // en la app: la app de Android la pasa al menú de compartir (o directo a WhatsApp)
   if (window.AppPD && typeof AppPD.compartir === 'function'){ AppPD.compartir(b64.split(',')[1], texto, destino === 'wa' ? 'com.whatsapp' : ''); return; }
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
   const file = new File([blob], 'precio.jpg', {type:'image/jpeg'});
-  if (navigator.canShare && navigator.canShare({files:[file]})){ try { await navigator.share({files:[file], text:texto}); } catch(e){} return; }
+  if (destino !== 'bajar' && navigator.canShare && navigator.canShare({files:[file]})){ try { await navigator.share({files:[file], text:texto}); } catch(e){} return; }
   if (/PreciosDiaApp/.test(navigator.userAgent)) return aviso('Para compartir imágenes hace falta actualizar la app');
   // computadora: se baja la imagen
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Precio ' + p.nombre.replace(/[\\/:*?"<>|]/g, '').slice(0, 60) + '.jpg';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  aviso('Imagen descargada');
+  aviso(cartel);
 }
 // "Ver en Día": en un celular Android abre la app Día Online si está instalada (ahí está la sesión y la tienda);
 // si no, la web. Dentro de nuestra app (WebView, "; wv)") lo resuelve el lado Android; en el navegador, el enlace intent:// de Chrome.
