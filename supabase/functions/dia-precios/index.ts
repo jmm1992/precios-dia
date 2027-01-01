@@ -14,6 +14,7 @@
 //   POST {do:'crearCuenta' | 'entrar', usuario, clave}  cuentas propias → {pase, usuario}
 //   POST {do:'seguir', tienda, pase, id, nombre, imagen, si}   agregar/sacar de "Mi lista" de esa cuenta
 //   POST {do:'seguidos', tienda, pase}            Mi lista con el precio de hoy y la historia guardada día por día
+//        Mi lista es UNA por cuenta: al cambiar de tienda son los mismos productos, con el precio y la historia de esa tienda
 //   ?do=capturar                              foto diaria de lo que sigue cualquier cuenta (la llama pg_cron a las 9 de Argentina)
 //
 // Todo producto se confirma en la tienda elegida con un carrito de prueba (sin comprar ni cuenta):
@@ -381,11 +382,11 @@ async function seguir(c: any) {
   const t = c.tienda, id = String(c.id || "");
   if (!tiendaOk(t) || !/^\d{1,12}$/.test(id)) throw new Error("Faltan datos");
   if (c.si === false) {
-    await db(`pd_lista?cuenta=eq.${yo.id}&seller=eq.${t.seller}&item_id=eq.${id}`, { method: "DELETE" });   // la historia se conserva
+    await db(`pd_lista?cuenta=eq.${yo.id}&item_id=eq.${id}`, { method: "DELETE" });   // en todas las tiendas; la historia se conserva
     return { ok: true };
   }
-  const n = await db(`pd_lista?select=item_id&cuenta=eq.${yo.id}&seller=eq.${t.seller}`);
-  if ((n || []).length >= 100) throw new Aviso("Tu lista ya tiene 100 productos");
+  const n = new Set((await db(`pd_lista?select=item_id&cuenta=eq.${yo.id}`) || []).map((f: any) => f.item_id));
+  if (!n.has(id) && n.size >= 100) throw new Aviso("Tu lista ya tiene 100 productos");
   await db("pd_lista?on_conflict=cuenta,seller,item_id", {
     method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
     body: JSON.stringify([{ cuenta: yo.id, seller: t.seller, item_id: id, nombre: String(c.nombre || "").slice(0, 200), imagen: String(c.imagen || "").slice(0, 500), geo: t.geo }]),
@@ -395,12 +396,28 @@ async function seguir(c: any) {
   return { ok: true };
 }
 
+// Los productos que sigue la cuenta, sin importar en qué tienda los agregó (01/01/2027: al cambiar de tienda la lista
+// aparecía vacía). Los que esta tienda todavía no tenía se anotan también acá, para que la foto diaria guarde su precio en
+// las dos: los precios NO son iguales en todas las tiendas, así que cada una lleva su propia historia y no se mezclan.
+async function listaDe(cuenta: string, t: { seller: string; geo: number[] }) {
+  const todas = await db(`pd_lista?select=seller,item_id,nombre,imagen,agregado&cuenta=eq.${cuenta}&order=agregado.asc`) || [];
+  const aca = new Set(todas.filter((f: any) => f.seller === t.seller).map((f: any) => f.item_id));
+  const unicos = new Map<string, any>();
+  for (const { seller: _, ...f } of todas) if (!unicos.has(f.item_id)) unicos.set(f.item_id, f);
+  const filas = [...unicos.values()].slice(0, 100), faltan = filas.filter((f) => !aca.has(f.item_id));
+  if (faltan.length) await db("pd_lista?on_conflict=cuenta,seller,item_id", {
+    method: "POST", headers: { Prefer: "resolution=ignore-duplicates" },
+    body: JSON.stringify(faltan.map((f) => ({ ...f, cuenta, seller: t.seller, geo: t.geo }))),
+  });
+  return filas;
+}
+
 // La lista de la cuenta con el precio de hoy (en vivo) y todo lo guardado día por día (la historia es de la tienda, compartida)
 async function seguidos(c: any) {
   const yo = await cuentaDe(c);
   const t = c.tienda;
   if (!tiendaOk(t)) throw new Error("Falta la tienda");
-  const filas = await db(`pd_lista?select=item_id,nombre,imagen,agregado&cuenta=eq.${yo.id}&seller=eq.${t.seller}&order=agregado.asc`) || [];
+  const filas = await listaDe(yo.id, t);
   const ids = filas.map((f: any) => f.item_id);
   if (!ids.length) return { hora: new Date().toISOString(), usuario: yo.usuario, seguidos: [], productos: [], historia: {} };
   const vivo = await precios({ tienda: t, ids });
@@ -423,9 +440,11 @@ async function capturar() {
   let tiendasHechas = 0, guardados = 0;   // sólo cuántos: sin cuenta no se dice qué tienda sigue nadie
   for (const [seller, x] of porTienda) {
     if (!Array.isArray(x.geo)) continue;
-    const r = await precios({ tienda: { seller, geo: x.geo }, ids: [...x.ids] });
-    await guardarFoto(seller, r.productos);
-    tiendasHechas++; guardados += r.productos.length;
+    try {   // si una tienda falla, las demás se guardan igual
+      const r = await precios({ tienda: { seller, geo: x.geo }, ids: [...x.ids] });
+      await guardarFoto(seller, r.productos);
+      tiendasHechas++; guardados += r.productos.length;
+    } catch (e) { console.error("capturar", seller, String(e)); }
   }
   return { fecha: hoyAR(), tiendas: tiendasHechas, guardados };
 }

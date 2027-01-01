@@ -343,7 +343,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const horaCorta = iso => new Date(iso).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
 const fecha = iso => new Date(iso).toLocaleDateString('es-AR', {day:'numeric', month:'long'});
 // Versión de la página (cambiarla al publicar) y de la app de Android (la app la agrega al "user agent")
-const VERSION_PAGINA = '30/12 20:39';
+const VERSION_PAGINA = '01/01 11:50';
 const versiones = () => { const m = /PreciosDiaApp\/([\d.]+)/.exec(navigator.userAgent); return `Página ${VERSION_PAGINA}` + (m ? ` · app ${m[1]}` : ' · navegador'); };
 const nombreTienda = (t = st.tienda) => !t ? 'Elegí tu tienda' : `Día ${t.nombre || t.localidad}`.trim() + (t.direccion ? ' · ' + t.direccion : '');
 const porQue = u => u === 'kg' ? 'el kilo' : u === 'metro' ? 'el metro' : 'el litro';
@@ -673,12 +673,11 @@ function salirCuenta(){
 }
 async function vLista(forzar){
   if (!CTA) return vCuenta();
-  V.innerHTML = `<h1>Mi lista</h1><p class="bajada">Los productos que seguís en ${esc(nombreTienda())}. Sus precios se guardan solos todos los días a las 9, aunque no abras la app.</p>
+  V.innerHTML = `<h1>Mi lista</h1><p class="bajada">Los productos que seguís, con los precios de ${esc(nombreTienda())}. Si cambiás de tienda, tu lista sigue igual. Los precios se guardan solos todos los días a las 9, aunque no abras la app.</p>
     <div class="quien"><span>Entraste como <b>${esc(CTA.usuario)}</b></span><span class="fila"><button data-accion="cambiarClave">Cambiar clave</button><button data-accion="salir">Salir</button></span></div><div data-resultado>${esqueleto(4)}</div>`;
   cargar(j => {
     HIST = j.historia || {};
-    st.seguidos = Object.fromEntries((j.seguidos || []).map(s => [s.item_id, {nombre:s.nombre, imagen:s.imagen, fecha:s.agregado, precio:(HIST[s.item_id] || [])[0]?.precio}]));
-    guardar();
+    st.seguidos = seguidosDe(j); guardar();
     const R = V.querySelector('[data-resultado]');
     if (!(j.seguidos || []).length){ R.innerHTML = `<div class="vacio">Tocá la ☆ de cualquier producto para seguir su precio.<br>Desde ese día se guarda su precio todos los días y acá ves cómo va subiendo o bajando.</div>`; return; }
     const ps = j.productos.map(p => ({...p, h: HIST[p.id] || []}));
@@ -724,10 +723,22 @@ async function vLista(forzar){
     R.innerHTML = `<div class="fila" style="margin-bottom:8px">${cabeceraHora(j)}</div><div class="stats">${resumen}</div>${notaSem}<div class="lsegs">${filas}</div><p class="nota" style="text-align:center;margin-top:18px">${versiones()}</p>`;
   }, cuerpoLista(), forzar);
 }
+const seguidosDe = j => Object.fromEntries((j.seguidos || []).map(s => [s.item_id, {nombre:s.nombre, imagen:s.imagen, fecha:s.agregado, precio:((j.historia || {})[s.item_id] || [])[0]?.precio}]));
+// Trae Mi lista por detrás (al elegir otra tienda): las ☆ quedan marcadas y la tienda nueva ya empieza a guardar sus precios
+async function traerSeguidos(){
+  if (!CTA || !st.tienda) return;
+  const antes = JSON.stringify(st.seguidos), k = JSON.stringify(cuerpoLista());
+  try {
+    const j = await api(cuerpoLista());
+    if (!CTA || k !== JSON.stringify(cuerpoLista()) || antes !== JSON.stringify(st.seguidos)) return;   // mientras tanto se tocó algo
+    HIST = j.historia || {}; st.seguidos = seguidosDe(j); guardar(); Object.keys(st.seguidos).forEach(pintarEstrellas);
+  } catch(e){}
+}
+// Mi lista es una sola para todas las tiendas: al agregar o sacar algo se olvida lo guardado de cada una
 function olvidarLista(){
-  const k = JSON.stringify(cuerpoLista());
-  memo.delete(k);
-  const c = leer(LSC, {}); delete c[k]; try { localStorage.setItem(LSC, JSON.stringify(c)); } catch(e){}
+  const esLista = k => k.startsWith('{"do":"seguidos"');
+  [...memo.keys()].filter(esLista).forEach(k => memo.delete(k));
+  const c = leer(LSC, {}); Object.keys(c).filter(esLista).forEach(k => delete c[k]); try { localStorage.setItem(LSC, JSON.stringify(c)); } catch(e){}
 }
 
 let busTiendas = {lista:[], cargando:false, error:''};
@@ -1349,7 +1360,7 @@ V.addEventListener('click', e => {
   const rp = t.closest('[data-rubpath]'); if (rp){ st.rub = [st.rub[0], ...rp.dataset.rubpath.split(',').map(Number)]; st.rubQ = ''; guardar(); dibujar(); window.scrollTo({top:0}); return; }
   const rv = t.closest('[data-rubvolver]'); if (rv){ st.rub = st.rub.slice(0, +rv.dataset.rubvolver); st.rubQ = ''; guardar(); dibujar(); return; }
   const el = t.closest('[data-elegir]');
-  if (el){ const ti = busTiendas.lista[+el.dataset.elegir]; if (ti){ st.tienda = {seller:ti.seller, nombre:ti.nombre, direccion:ti.direccion, localidad:ti.localidad, geo:ti.geo}; guardar(); aviso('Tu tienda: ' + nombreTienda()); ir(st.tab === 'tienda' ? 'ofertas' : st.tab); } return; }
+  if (el){ const ti = busTiendas.lista[+el.dataset.elegir]; if (ti){ st.tienda = {seller:ti.seller, nombre:ti.nombre, direccion:ti.direccion, localidad:ti.localidad, geo:ti.geo}; guardar(); HIST = {}; aviso('Tu tienda: ' + nombreTienda()); ir(st.tab === 'tienda' ? 'ofertas' : st.tab); traerSeguidos(); } return; }
   const pc = t.closest('.pc[data-id], .lseg[data-id]'); if (pc && enPantalla.has(pc.dataset.id)) abrirDetalle(enPantalla.get(pc.dataset.id));
 });
 // Las secciones de un rubro quedan abiertas o cerradas como las dejó (también al volver a dibujar la pantalla)
@@ -1447,6 +1458,7 @@ window.addEventListener('pagehide', () => {
 });
 dibujar();
 pbTraer(); pbSincronizar();
+if (!Object.keys(st.seguidos).length) traerSeguidos();   // equipo donde las ☆ habían quedado vacías por cambiar de tienda
 try {
   const e = JSON.parse(sessionStorage.getItem('pd:escrito') || 'null'); sessionStorage.removeItem('pd:escrito');
   if (e){ const i = document.getElementById(e.id); if (i){ i.value = e.v; i.focus(); i.setSelectionRange(e.v.length, e.v.length); } }
